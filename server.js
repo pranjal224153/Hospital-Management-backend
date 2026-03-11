@@ -11,24 +11,34 @@ const app = express();
 // Middleware
 app.use(express.json());
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGO_URI)
-.then(() => console.log("MongoDB Connected"))
-.catch(err => console.log("MongoDB connection error:", err));
-
 // Routes
 app.use('/patients', patientRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
+  console.error(err);
+
+  res.status(500).json({
+    success: false,
+    message: err.message || "Internal Server Error"
+  });
 });
 
-// Start server
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+
+// Connect to MongoDB first, then start server
+mongoose.connect(process.env.MONGO_URI)
+.then(() => {
+
+  console.log("MongoDB Connected");
+
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+
+})
+.catch((err) => {
+  console.log("MongoDB connection error:", err.message);
 });
 
 module.exports = app;
